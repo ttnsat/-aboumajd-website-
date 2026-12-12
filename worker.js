@@ -25,7 +25,7 @@ export default {
       if (!env.AI) return json({answer: language==='fr'?'Veuillez nous contacter sur WhatsApp : +216 22 635 200.':language==='en'?'Please contact AMSIC on WhatsApp: +216 22 635 200.':'يرجى التواصل مع AMSIC عبر WhatsApp: +216 22 635 200.'});
       try {
         const result = await env.AI.run('@cf/ibm-granite/granite-4.0-h-micro', {messages:[{role:'system',content:SYSTEM},{role:'user',content:`Language: ${language}\nQuestion: ${message}`}], max_tokens:220, temperature:0.2});
-        return json({answer: result?.response || result?.result?.response || 'Please contact AMSIC on WhatsApp: +216 22 635 200.'});
+        return json({answer: result?.response || result?.result?.response || result?.choices?.[0]?.message?.content || result?.result?.choices?.[0]?.message?.content || 'Please contact AMSIC on WhatsApp: +216 22 635 200.'});
       } catch (e) { return json({error:'AI temporarily unavailable. Please contact AMSIC on WhatsApp: +216 22 635 200.'}, 503); }
     }
     if (url.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://amicsolution.aboumajd.workers.dev/sitemap.xml\n', {headers: {'content-type':'text/plain; charset=UTF-8'}});
