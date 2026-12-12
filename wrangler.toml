@@ -1,5 +1,6 @@
 name = "amicsolution"
+main = "worker.js"
 compatibility_date = "2026-12-12"
 
-[assets]
-directory = "."
+[ai]
+binding = "AI"
