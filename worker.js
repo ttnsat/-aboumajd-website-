@@ -1,4 +1,4 @@
-const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/6cc8fbce4c400200238613369ad4587f24c263df/index.html';
+const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/main/index.html';
 const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It provides international cooperation and partnerships, local representation and market development, and trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. Do not invent prices, partners, guarantees, legal or financial advice.`;
 const SYSTEM = `You are the official AMSIC website assistant. Use only this context: ${CONTEXT} Reply in the visitor's requested language (ar, en, or fr). If the answer is not in context, direct them to WhatsApp. Be concise and professional.`;
 const RATE = new Map();
