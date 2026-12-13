@@ -2,7 +2,7 @@ const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/main
 const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It provides international cooperation and partnerships, local representation and market development, and trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. Do not invent prices, partners, guarantees, legal or financial advice.`;
 const SYSTEM = `You are the official AMSIC website assistant. Use only this context: ${CONTEXT} Reply in the visitor's requested language (ar, en, or fr). If the answer is not in context, direct them to WhatsApp. Be concise and professional.`;
 const RATE = new Map();
-const j = (x,s=200) => new Response(JSON.stringify(x), {status:s, headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store','access-control-allow-origin':'*'}});
+const j = (x,s=200) => new Response(JSON.stringify(x), {status:s, headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store'}});
 export default { async fetch(request, env) {
   const u = new URL(request.url);
   if (u.pathname === '/api/contact') {
