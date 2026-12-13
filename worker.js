@@ -5,6 +5,37 @@ const RATE = new Map();
 const j = (x,s=200) => new Response(JSON.stringify(x), {status:s, headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store','access-control-allow-origin':'*'}});
 export default { async fetch(request, env) {
   const u = new URL(request.url);
+  if (u.pathname === '/api/contact') {
+    if (request.method !== 'POST') return j({error:'Method not allowed'},405);
+    const b = await request.json().catch(()=>null);
+    const fields = {
+      name: typeof b?.name === 'string' ? b.name.trim().slice(0,120) : '',
+      email: typeof b?.email === 'string' ? b.email.trim().slice(0,254) : '',
+      company: typeof b?.company === 'string' ? b.company.trim().slice(0,160) : '',
+      country: typeof b?.country === 'string' ? b.country.trim().slice(0,100) : '',
+      area: typeof b?.area === 'string' ? b.area.trim().slice(0,120) : '',
+      subject: typeof b?.subject === 'string' ? b.subject.trim().slice(0,180) : '',
+      message: typeof b?.message === 'string' ? b.message.trim().slice(0,5000) : ''
+    };
+    if (Object.values(fields).some(v=>!v) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fields.email)) {
+      return j({error:'Please check all required fields and the email address.'},400);
+    }
+    if (!env.CONTACT_WEBHOOK_URL || !env.CONTACT_WEBHOOK_SECRET) {
+      return j({error:'Contact storage is not configured yet.'},503);
+    }
+    try {
+      const upstream = await fetch(env.CONTACT_WEBHOOK_URL, {
+        method:'POST',
+        headers:{'content-type':'application/json'},
+        body:JSON.stringify({...fields,secret:env.CONTACT_WEBHOOK_SECRET})
+      });
+      const result = await upstream.json().catch(()=>null);
+      if (!upstream.ok || !result?.ok) return j({error:'The request could not be recorded. Please use WhatsApp or email.'},502);
+      return j({ok:true,email_sent:result.email_sent===true});
+    } catch (e) {
+      return j({error:'The request could not be delivered. Please use WhatsApp or email.'},502);
+    }
+  }
   if (u.pathname === '/api/chat') {
     if (request.method !== 'POST') return j({error:'Method not allowed'},405);
     const ip = request.headers.get('CF-Connecting-IP') || 'anonymous';
