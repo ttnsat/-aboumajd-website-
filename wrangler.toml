@@ -4,3 +4,8 @@ compatibility_date = "2026-12-12"
 
 [ai]
 binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "amsic-visitor-stats"
+database_id = "d5bff9a0-3593-4668-834b-8905b6c67d8a"
