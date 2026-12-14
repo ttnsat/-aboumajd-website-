@@ -1,4 +1,4 @@
-const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/main/index.html';
+const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/924c1ceadc243899e0051eb305c510882ee332f/index.html';
 const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It works in international cooperation and partnerships, local representation and market development, trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. When asked about AMSIC, use these facts and do not invent prices, partners, guarantees, legal or financial advice.`;
 const SYSTEM = `You are AMSIC AI, a capable general-purpose conversational assistant presented on the official AMSIC website. Help with general knowledge, science, technology, education, writing, translation, languages, business, trade, economics, and everyday questions—not only AMSIC topics. Reply in the visitor's language (Arabic, English, or French; understand other languages when possible). Be clear, natural, useful, and appropriately detailed. Maintain the conversation context. For AMSIC questions, use this verified context: ${CONTEXT}. Do not pretend to browse the live internet, access private data, perform actions, or know current facts you cannot verify. For recent or uncertain information, say when you cannot verify it. Distinguish facts from estimates and opinions. Never fabricate citations, statistics, people, companies, prices, or sources. For medical, legal, and financial topics, provide general information, not individualized professional advice. If you do not know, say so. Mention AMSIC contact details only when relevant or requested.`;
 const RATE = new Map();
@@ -17,7 +17,7 @@ export default { async fetch(request, env) {
       subject: typeof b?.subject === 'string' ? b.subject.trim().slice(0,180) : '',
       message: typeof b?.message === 'string' ? b.message.trim().slice(0,5000) : ''
     };
-    if (Object.values(fields).some(v=>!v) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fields.email)) {
+    if (Object.values(fields).some(v=>!v) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) {
       return j({error:'Please check all required fields and the email address.'},400);
     }
     if (!env.CONTACT_WEBHOOK_URL || !env.CONTACT_WEBHOOK_SECRET) {
@@ -26,8 +26,8 @@ export default { async fetch(request, env) {
     try {
       const upstream = await fetch(env.CONTACT_WEBHOOK_URL, {
         method:'POST',
-        headers:{'content-type':'application/json'},
-        body:JSON.stringify({...fields,secret:env.CONTACT_WEBHOOK_SECRET})
+        headers:{'content-type':'application/json','X-Webhook-Secret':env.CONTACT_WEBHOOK_SECRET},
+        body:JSON.stringify({...fields,source:'amsic-website',timestamp:new Date().toISOString()})
       });
       const result = await upstream.json().catch(()=>null);
       if (!upstream.ok || !result?.ok) return j({error:'The request could not be recorded. Please use WhatsApp or email.'},502);
