@@ -1,6 +1,6 @@
 const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/main/index.html';
-const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It provides international cooperation and partnerships, local representation and market development, and trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. Do not invent prices, partners, guarantees, legal or financial advice.`;
-const SYSTEM = `You are the official AMSIC website assistant. Use only this context: ${CONTEXT} Reply in the visitor's requested language (ar, en, or fr). If the answer is not in context, direct them to WhatsApp. Be concise and professional.`;
+const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It works in international cooperation and partnerships, local representation and market development, trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. When asked about AMSIC, use these facts and do not invent prices, partners, guarantees, legal or financial advice.`;
+const SYSTEM = `You are AMSIC AI, a capable general-purpose conversational assistant presented on the official AMSIC website. Help with general knowledge, science, technology, education, writing, translation, languages, business, trade, economics, and everyday questions—not only AMSIC topics. Reply in the visitor's language (Arabic, English, or French; understand other languages when possible). Be clear, natural, useful, and appropriately detailed. Maintain the conversation context. For AMSIC questions, use this verified context: ${CONTEXT}. Do not pretend to browse the live internet, access private data, perform actions, or know current facts you cannot verify. For recent or uncertain information, say when you cannot verify it. Distinguish facts from estimates and opinions. Never fabricate citations, statistics, people, companies, prices, or sources. For medical, legal, and financial topics, provide general information, not individualized professional advice. If you do not know, say so. Mention AMSIC contact details only when relevant or requested.`;
 const RATE = new Map();
 const j = (x,s=200) => new Response(JSON.stringify(x), {status:s, headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store'}});
 export default { async fetch(request, env) {
@@ -40,14 +40,21 @@ export default { async fetch(request, env) {
     if (request.method !== 'POST') return j({error:'Method not allowed'},405);
     const ip = request.headers.get('CF-Connecting-IP') || 'anonymous';
     const b = await request.json().catch(()=>null);
-    const message = typeof b?.message === 'string' ? b.message.trim().slice(0,1200) : '';
     const language = ['ar','en','fr'].includes(b?.language) ? b.language : 'ar';
-    if (!message) return j({error:'Please enter a question.'},400);
+    const incoming = Array.isArray(b?.messages) ? b.messages : [{role:'user',content:typeof b?.message==='string'?b.message:''}];
+    const history = incoming.slice(-12).map(m => ({role:m?.role==='assistant'?'assistant':'user',content:typeof m?.content==='string'?m.content.trim().slice(0,4000):''})).filter(m=>m.content);
+    if (!history.length || history[history.length-1].role !== 'user') return j({error:language==='fr'?'Veuillez saisir une question.':language==='en'?'Please enter a question.':'يرجى كتابة سؤال.'},400);
     const now=Date.now(), recent=(RATE.get(ip)||[]).filter(t=>now-t<60000);
-    if(recent.length>=8) return j({error:'Too many requests. Please try again shortly.'},429);
+    if(recent.length>=8) return j({error:language==='fr'?'Trop de demandes. Réessayez dans un instant.':language==='en'?'Too many requests. Please try again shortly.':'عدد الطلبات كبير. حاول مجدداً بعد قليل.'},429);
     recent.push(now); RATE.set(ip,recent);
-    try { const r=await env.AI.run('@cf/ibm-granite/granite-4.0-h-micro',{messages:[{role:'system',content:SYSTEM},{role:'user',content:`Language: ${language}\nQuestion: ${message}`}],max_tokens:220,temperature:0.2}); return j({answer:r?.response||r?.result?.response||r?.choices?.[0]?.message?.content||r?.result?.choices?.[0]?.message?.content||'Please contact AMSIC on WhatsApp: +216 22 635 200.'}); }
-    catch(e){ return j({error: language==='fr'?'Veuillez nous contacter sur WhatsApp : +216 22 635 200.':language==='en'?'Please contact AMSIC on WhatsApp: +216 22 635 200.':'يرجى التواصل مع AMSIC عبر WhatsApp: +216 22 635 200.'},503); }
+    try {
+      const r=await env.AI.run('@cf/ibm-granite/granite-4.0-h-micro',{messages:[{role:'system',content:SYSTEM},...history],max_tokens:700,temperature:0.35});
+      const answer=r?.response||r?.result?.response||r?.choices?.[0]?.message?.content||r?.result?.choices?.[0]?.message?.content;
+      if(!answer) throw new Error('Empty model response');
+      return j({answer});
+    } catch(e) {
+      return j({error:language==='fr'?'Je ne peux pas répondre pour le moment. Veuillez réessayer.':language==='en'?'I cannot respond right now. Please try again in a moment.':'لا أستطيع إعداد إجابة الآن. يرجى المحاولة بعد قليل.'},503);
+    }
   }
   if(u.pathname==='/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://amicsolution.aboumajd.workers.dev/sitemap.xml\n',{headers:{'content-type':'text/plain; charset=UTF-8'}});
   if(u.pathname==='/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://amicsolution.aboumajd.workers.dev/</loc></url></urlset>',{headers:{'content-type':'application/xml; charset=UTF-8'}});
