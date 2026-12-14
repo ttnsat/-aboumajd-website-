@@ -1,4 +1,4 @@
-const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/dfa36f94029415516d103dd256c64c7fd5fab4cd/index.html';
+const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/2a783ea52a1a08f5f17d3aae26c4959d081767e6/index.html';
 const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It works in international cooperation and partnerships, local representation and market development, trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. When asked about AMSIC, use these facts and do not invent prices, partners, guarantees, legal or financial advice.`;
 const SYSTEM = `You are AMSIC AI, a capable general-purpose conversational assistant presented on the official AMSIC website. Help with general knowledge, science, technology, education, writing, translation, languages, business, trade, economics, and everyday questions—not only AMSIC topics. Reply in the visitor's language (Arabic, English, or French; understand other languages when possible). Be clear, natural, useful, and appropriately detailed. Maintain the conversation context. For AMSIC questions, use this verified context: ${CONTEXT}. Do not pretend to browse the live internet, access private data, perform actions, or know current facts you cannot verify. For recent or uncertain information, say when you cannot verify it. Distinguish facts from estimates and opinions. Never fabricate citations, statistics, people, companies, prices, or sources. For medical, legal, and financial topics, provide general information, not individualized professional advice. If you do not know, say so. Mention AMSIC contact details only when relevant or requested.`;
 const RATE = new Map();
@@ -40,12 +40,12 @@ export default { async fetch(request, env) {
     if (request.method !== 'POST') return j({error:'Method not allowed'},405);
     const ip = request.headers.get('CF-Connecting-IP') || 'anonymous';
     const b = await request.json().catch(()=>null);
-    const language = ['ar','en','fr'].includes(b?.language) ? b.language : 'ar';
+    const language = ['ar','en','fr','zh'].includes(b?.language) ? b.language : 'ar';
     const incoming = Array.isArray(b?.messages) ? b.messages : [{role:'user',content:typeof b?.message==='string'?b.message:''}];
     const history = incoming.slice(-12).map(m => ({role:m?.role==='assistant'?'assistant':'user',content:typeof m?.content==='string'?m.content.trim().slice(0,4000):''})).filter(m=>m.content);
-    if (!history.length || history[history.length-1].role !== 'user') return j({error:language==='fr'?'Veuillez saisir une question.':language==='en'?'Please enter a question.':'يرجى كتابة سؤال.'},400);
+    if (!history.length || history[history.length-1].role !== 'user') return j({error:language==='zh'?'请输入您的问题。':language==='fr'?'Veuillez saisir une question.':language==='en'?'Please enter a question.':'يرجى كتابة سؤال.'},400);
     const now=Date.now(), recent=(RATE.get(ip)||[]).filter(t=>now-t<60000);
-    if(recent.length>=8) return j({error:language==='fr'?'Trop de demandes. Réessayez dans un instant.':language==='en'?'Too many requests. Please try again shortly.':'عدد الطلبات كبير. حاول مجدداً بعد قليل.'},429);
+    if(recent.length>=8) return j({error:language==='zh'?'请求过多，请稍后再试。':language==='fr'?'Trop de demandes. Réessayez dans un instant.':language==='en'?'Too many requests. Please try again shortly.':'عدد الطلبات كبير. حاول مجدداً بعد قليل.'},429);
     recent.push(now); RATE.set(ip,recent);
     try {
       const r=await env.AI.run('@cf/qwen/qwen3.8-27b',{messages:[{role:'system',content:SYSTEM},...history],max_tokens:900,temperature:0.7,top_p:0.8,reasoning_effort:'medium',chat_template_kwargs:{enable_thinking:false}});
@@ -53,7 +53,7 @@ export default { async fetch(request, env) {
       if(!answer) throw new Error('Empty model response');
       return j({answer});
     } catch(e) {
-      return j({error:language==='fr'?'Je ne peux pas répondre pour le moment. Veuillez réessayer.':language==='en'?'I cannot respond right now. Please try again in a moment.':'لا أستطيع إعداد إجابة الآن. يرجى المحاولة بعد قليل.'},503);
+      return j({error:language==='zh'?'目前无法生成回复，请稍后重试。':language==='fr'?'Je ne peux pas répondre pour le moment. Veuillez réessayer.':language==='en'?'I cannot respond right now. Please try again in a moment.':'لا أستطيع إعداد إجابة الآن. يرجى المحاولة بعد قليل.'},503);
     }
   }
   if(u.pathname==='/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://amicsolution.aboumajd.workers.dev/sitemap.xml\n',{headers:{'content-type':'text/plain; charset=UTF-8'}});
