@@ -48,7 +48,7 @@ export default { async fetch(request, env) {
     if(recent.length>=8) return j({error:language==='fr'?'Trop de demandes. Réessayez dans un instant.':language==='en'?'Too many requests. Please try again shortly.':'عدد الطلبات كبير. حاول مجدداً بعد قليل.'},429);
     recent.push(now); RATE.set(ip,recent);
     try {
-      const r=await env.AI.run('@cf/qwen/qwen3.8-27b',{messages:[{role:'system',content:SYSTEM},...history],max_tokens:700,temperature:0.35});
+      const r=await env.AI.run('@cf/qwen/qwen3.8-27b',{messages:[{role:'system',content:SYSTEM},...history],max_tokens:900,temperature:0.7,top_p:0.8,reasoning_effort:'medium',chat_template_kwargs:{enable_thinking:false}});
       const answer=r?.response||r?.result?.response||r?.choices?.[0]?.message?.content||r?.result?.choices?.[0]?.message?.content;
       if(!answer) throw new Error('Empty model response');
       return j({answer});
