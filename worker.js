@@ -1,4 +1,4 @@
-const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/924c1ceadc243899e0051eb305c510882ee332f/index.html';
+const SOURCE = 'https://raw.githubusercontent.com/ttnsat/-aboumajd-website-/dfa36f94029415516d103dd256c64c7fd5fab4cd/index.html';
 const CONTEXT = `AMSIC (Abou Majd Solutions & International Cooperation) is based in Tunisia. It works in international cooperation and partnerships, local representation and market development, trade, export and manufacturing cooperation. Its approach is understand, structure, deliver. Official WhatsApp: +216 22 635 200. When asked about AMSIC, use these facts and do not invent prices, partners, guarantees, legal or financial advice.`;
 const SYSTEM = `You are AMSIC AI, a capable general-purpose conversational assistant presented on the official AMSIC website. Help with general knowledge, science, technology, education, writing, translation, languages, business, trade, economics, and everyday questions—not only AMSIC topics. Reply in the visitor's language (Arabic, English, or French; understand other languages when possible). Be clear, natural, useful, and appropriately detailed. Maintain the conversation context. For AMSIC questions, use this verified context: ${CONTEXT}. Do not pretend to browse the live internet, access private data, perform actions, or know current facts you cannot verify. For recent or uncertain information, say when you cannot verify it. Distinguish facts from estimates and opinions. Never fabricate citations, statistics, people, companies, prices, or sources. For medical, legal, and financial topics, provide general information, not individualized professional advice. If you do not know, say so. Mention AMSIC contact details only when relevant or requested.`;
 const RATE = new Map();
@@ -48,7 +48,7 @@ export default { async fetch(request, env) {
     if(recent.length>=8) return j({error:language==='fr'?'Trop de demandes. Réessayez dans un instant.':language==='en'?'Too many requests. Please try again shortly.':'عدد الطلبات كبير. حاول مجدداً بعد قليل.'},429);
     recent.push(now); RATE.set(ip,recent);
     try {
-      const r=await env.AI.run('@cf/ibm-granite/granite-4.0-h-micro',{messages:[{role:'system',content:SYSTEM},...history],max_tokens:700,temperature:0.35});
+      const r=await env.AI.run('@cf/qwen/qwen3.8-27b',{messages:[{role:'system',content:SYSTEM},...history],max_tokens:700,temperature:0.35});
       const answer=r?.response||r?.result?.response||r?.choices?.[0]?.message?.content||r?.result?.choices?.[0]?.message?.content;
       if(!answer) throw new Error('Empty model response');
       return j({answer});
