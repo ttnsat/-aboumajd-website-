@@ -101,6 +101,7 @@ export default { async fetch(request, env) {
   }
   if(u.pathname==='/robots.txt') return new Response('User-agent: *\nAllow: /\nDisallow: /amsic-admin\nSitemap: https://amicsolution.aboumajd.workers.dev/sitemap.xml\n',{headers:{'content-type':'text/plain; charset=UTF-8'}});
   if(u.pathname==='/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://amicsolution.aboumajd.workers.dev/</loc></url></urlset>',{headers:{'content-type':'application/xml; charset=UTF-8'}});
+  if(u.pathname==='/offers.json'){const o=await fetch(OFFERS);return new Response(await o.text(),{status:o.status,headers:{'content-type':'application/json; charset=UTF-8','cache-control':'no-store'}});}
   const r=await fetch(SOURCE);
   const bytes=await r.arrayBuffer();
   let html=new TextDecoder('utf-8').decode(bytes);
