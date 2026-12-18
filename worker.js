@@ -75,8 +75,8 @@ export default { async fetch(request, env) {
       if(f && f.get('logout')!==null)return new Response(null,{status:303,headers:{location:'/amsic-admin/requests','set-cookie':'amsic_admin=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0'}});
       if(!await validSession(request,env))return new Response(head+'<p>سجل دخولك</p></div>',{status:401,headers:hdr});
       const st=f?String(f.get('status')||''):'';const id=f?Number(f.get('id')):0;
-      if(['accepted','rejected'].includes(st)&&id)await env.DB.prepare('UPDATE amsic_requests SET status=? WHERE id=?').bind(st,id).run().catch(()=>{});
-      return new Response(null,{status:303,headers:{location:'/amsic-admin/requests?status=pending'}});
+      if(st==='deleted'&&id)await env.DB.prepare('DELETE FROM amsic_requests WHERE id=?').bind(id).run().catch(()=>{});else if(['accepted','rejected'].includes(st)&&id)await env.DB.prepare('UPDATE amsic_requests SET status=? WHERE id=?').bind(st,id).run().catch(()=>{});
+      return new Response(null,{status:303,headers:{location:'/amsic-admin/requests'}});
     }
     if(!await validSession(request,env))return new Response(head+'<form method="POST"><input type="password" name="password" placeholder="كلمة السر"><button type="submit" class="ok">دخول</button></form></div>',{headers:hdr});
     let rows=[];
@@ -85,7 +85,7 @@ export default { async fetch(request, env) {
     const filter=u.searchParams.get('status')||'all';
     const shown=filter==='all'?rows:rows.filter(x=>x.status===filter);
     const bar='<div class="card"><b>المجموع: '+rows.length+'</b> · في الانتظار: '+counts.pending+' · مقبول: '+counts.accepted+' · مرفوض: '+counts.rejected+'<br><br><a href="/amsic-admin/requests"><button>الكل</button></a> <a href="/amsic-admin/requests?status=pending"><button>في الانتظار</button></a> <a href="/amsic-admin/requests?status=accepted"><button type="submit" class="ok">المقبولة</button></a> <a href="/amsic-admin/requests?status=rejected"><button type="submit" class="no">المرفوضة</button></a> <a href="/amsic-admin/requests"><button>تحديث ↻</button></a> <form method="POST"><input type="hidden" name="logout" value="1"><button>خروج</button></form></div>';
-    const body=bar+(shown.length?shown.map(x=>'<div class="card"><b>'+esc(x.status)+' · '+esc(x.created_at)+'</b><h3>'+esc(x.subject)+'</h3><p>'+esc(x.name)+' · '+esc(x.company)+' · '+esc(x.country)+'<br>'+esc(x.email)+' · '+esc(x.area)+'</p><p>'+esc(x.message)+'</p><form method="POST"><input type="hidden" name="id" value="'+x.id+'"><input type="hidden" name="status" value="accepted"><button type="submit" class="ok">قبول</button></form> <form method="POST"><input type="hidden" name="id" value="'+x.id+'"><input type="hidden" name="status" value="rejected"><button type="submit" class="no">رفض</button></form></div>').join(''):'<p>ما فما حتى طلب في القائمة هذي.</p>');
+    const body=bar+(shown.length?shown.map(x=>'<div class="card"><b>'+esc(x.status)+' · '+esc(x.created_at)+'</b><h3>'+esc(x.subject)+'</h3><p>'+esc(x.name)+' · '+esc(x.company)+' · '+esc(x.country)+'<br>'+esc(x.email)+' · '+esc(x.area)+'</p><p>'+esc(x.message)+'</p><form method="POST"><input type="hidden" name="id" value="'+x.id+'"><input type="hidden" name="status" value="accepted"><button type="submit" class="ok">قبول</button></form> <form method="POST"><input type="hidden" name="id" value="'+x.id+'"><input type="hidden" name="status" value="rejected"><button type="submit" class="no">رفض</button></form> <form method="POST" onsubmit="return confirm('حذف نهائي؟')"><input type="hidden" name="id" value="'+x.id+'"><input type="hidden" name="status" value="deleted"><button type="submit" class="no">حذف نهائي</button></form></div>').join(''):'<p>ما فما حتى طلب في القائمة هذي.</p>');
     return new Response(head+body+'</div>',{headers:hdr});
   }
 
